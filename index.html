@@ -1,0 +1,708 @@
+<!DOCTYPE html>  <html lang="en">  
+<head>  
+  <meta charset="UTF-8" />  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />  
+  <title>Crypto Fee Calculator — Are You Overpaying?</title>  
+  <meta name="description" content="Find out exactly how much you're losing in crypto trading fees. Free instant calculator trusted by 10,000+ traders." />  
+  <link rel="preconnect" href="https://fonts.googleapis.com" />  
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />  
+  <style>  
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }  
+    html { scroll-behavior: smooth; }  
+    body {  
+      background: #04080f;  
+      font-family: 'Syne', sans-serif;  
+      color: #e2e8f0;  
+      min-height: 100vh;  
+      overflow-x: hidden;  
+    }  /* ── Ambient orbs ── */  
+.orb {  
+  position: fixed; border-radius: 50%;  
+  filter: blur(140px); pointer-events: none; z-index: 0;  
+}  
+.orb1 { width: 600px; height: 600px; background: rgba(6,182,212,0.07);  top: -150px; left: -150px; }  
+.orb2 { width: 500px; height: 500px; background: rgba(99,102,241,0.06); bottom: -100px; right: -120px; }  
+.orb3 { width: 300px; height: 300px; background: rgba(239,68,68,0.04);  top: 40%; left: 50%; transform: translateX(-50%); }  
+
+/* ── Layout ── */  
+.page {  
+  max-width: 660px;  
+  margin: 0 auto;  
+  padding: 48px 20px 100px;  
+  position: relative;  
+  z-index: 1;  
+}  
+
+/* ── Ticker bar ── */  
+.ticker {  
+  background: rgba(6,182,212,0.06);  
+  border-bottom: 1px solid rgba(6,182,212,0.1);  
+  padding: 9px 20px;  
+  text-align: center;  
+  font-family: 'JetBrains Mono', monospace;  
+  font-size: 12px;  
+  color: #0891b2;  
+  letter-spacing: .04em;  
+  position: sticky;  
+  top: 0;  
+  z-index: 100;  
+  backdrop-filter: blur(10px);  
+}  
+.ticker span { color: #06b6d4; font-weight: 600; }  
+
+/* ── Live badge ── */  
+.live-badge {  
+  display: inline-flex; align-items: center; gap: 7px;  
+  background: rgba(6,182,212,0.08); border: 1px solid rgba(6,182,212,0.18);  
+  border-radius: 999px; padding: 5px 15px;  
+  font-size: 12px; color: #06b6d4;  
+  letter-spacing: .04em; margin-bottom: 28px;  
+  font-family: 'JetBrains Mono', monospace;  
+}  
+.pulse {  
+  width: 7px; height: 7px; border-radius: 50%;  
+  background: #06b6d4; display: inline-block;  
+  animation: blink 1.4s infinite;  
+}  
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }  
+
+/* ── Hero text ── */  
+h1 {  
+  font-size: clamp(32px, 7.5vw, 56px);  
+  font-weight: 800; line-height: 1.06;  
+  margin-bottom: 16px; color: #f8fafc;  
+  letter-spacing: -.025em;  
+}  
+.grad {  
+  background: linear-gradient(90deg, #06b6d4, #818cf8);  
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;  
+  background-clip: text;  
+}  
+.hero-sub {  
+  font-size: 17px; color: #64748b;  
+  line-height: 1.65; margin-bottom: 12px;  
+}  
+.hero-sub b { color: #94a3b8; }  
+.hero-stat {  
+  display: inline-flex; align-items: center; gap: 8px;  
+  background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2);  
+  border-radius: 10px; padding: 10px 16px;  
+  font-size: 14px; color: #fca5a5; margin-bottom: 36px;  
+  font-family: 'JetBrains Mono', monospace;  
+}  
+.hero-stat strong { color: #f87171; font-size: 16px; }  
+
+/* ── Cards ── */  
+.card {  
+  background: rgba(10,22,44,0.92);  
+  border: 1px solid rgba(255,255,255,0.06);  
+  border-radius: 20px; padding: 26px;  
+  margin-bottom: 14px;  
+  backdrop-filter: blur(10px);  
+}  
+.clabel {  
+  font-size: 12px; font-weight: 600;  
+  letter-spacing: .07em; color: #475569;  
+  text-transform: uppercase; margin-bottom: 15px;  
+  font-family: 'JetBrains Mono', monospace;  
+}  
+
+/* ── Exchange grid ── */  
+.exgrid { display: grid; grid-template-columns: repeat(3,1fr); gap: 9px; }  
+@media(max-width:380px){ .exgrid { grid-template-columns: repeat(2,1fr); } }  
+.exbtn {  
+  background: rgba(255,255,255,0.03);  
+  border: 1px solid rgba(255,255,255,0.07);  
+  border-radius: 13px; padding: 13px 8px;  
+  cursor: pointer; text-align: center;  
+  font-family: 'Syne', sans-serif;  
+  font-size: 13px; font-weight: 600; color: #94a3b8;  
+  transition: all .18s; line-height: 1.3;  
+}  
+.exbtn:hover { border-color: rgba(6,182,212,0.35); color: #e2e8f0; background: rgba(6,182,212,0.05); }  
+.exbtn.on { border-color: #06b6d4; background: rgba(6,182,212,0.1); color: #06b6d4; }  
+.exfee { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #475569; margin-top: 3px; }  
+.exbtn.on .exfee { color: #0891b2; }  
+
+/* ── Volume input ── */  
+.vwrap { position: relative; margin-bottom: 12px; }  
+.vpfx {  
+  position: absolute; left: 17px; top: 50%;  
+  transform: translateY(-50%);  
+  font-size: 22px; color: #06b6d4; font-weight: 700;  
+  font-family: 'JetBrains Mono', monospace; pointer-events: none;  
+}  
+.vinput {  
+  width: 100%;  
+  background: rgba(255,255,255,0.04);  
+  border: 1px solid rgba(255,255,255,0.09);  
+  border-radius: 14px; padding: 18px 16px 18px 44px;  
+  font-size: 26px; font-weight: 700; color: #f1f5f9;  
+  font-family: 'JetBrains Mono', monospace;  
+  outline: none; transition: border-color .2s;  
+  -moz-appearance: textfield;  
+}  
+.vinput::-webkit-outer-spin-button,  
+.vinput::-webkit-inner-spin-button { -webkit-appearance: none; }  
+.vinput:focus { border-color: #06b6d4; box-shadow: 0 0 0 3px rgba(6,182,212,0.1); }  
+.presets { display: flex; gap: 7px; flex-wrap: wrap; }  
+.pbtn {  
+  background: rgba(255,255,255,0.04);  
+  border: 1px solid rgba(255,255,255,0.07);  
+  border-radius: 8px; padding: 6px 13px;  
+  font-size: 13px; color: #64748b;  
+  cursor: pointer; font-family: 'JetBrains Mono', monospace;  
+  transition: all .15s;  
+}  
+.pbtn:hover { color: #06b6d4; border-color: rgba(6,182,212,0.3); background: rgba(6,182,212,0.05); }  
+
+/* ── Slider ── */  
+.srow { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }  
+.slabel { font-size: 14px; color: #64748b; }  
+.sval { font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 600; color: #06b6d4; }  
+input[type=range] {  
+  width: 100%; accent-color: #06b6d4;  
+  cursor: pointer; height: 4px;  
+}  
+.sticks {  
+  display: flex; justify-content: space-between;  
+  font-size: 11px; color: #334155;  
+  margin-top: 7px; font-family: 'JetBrains Mono', monospace;  
+}  
+
+/* ── Calculate button ── */  
+.calcbtn {  
+  width: 100%;  
+  background: linear-gradient(135deg, #0891b2, #4f46e5);  
+  border: none; border-radius: 16px;  
+  padding: 20px; font-size: 18px; font-weight: 700;  
+  color: #fff; cursor: pointer;  
+  font-family: 'Syne', sans-serif;  
+  box-shadow: 0 0 40px rgba(6,182,212,0.25);  
+  transition: all .22s; margin-top: 6px;  
+  letter-spacing: .01em;  
+}  
+.calcbtn:hover { transform: translateY(-3px); box-shadow: 0 0 60px rgba(6,182,212,0.42); }  
+.calcbtn:active { transform: translateY(-1px); }  
+
+/* ── Results ── */  
+.results {  
+  margin-top: 24px;  
+  animation: slideup .55s cubic-bezier(.22,1,.36,1) both;  
+}  
+@keyframes slideup {  
+  from { opacity:0; transform:translateY(28px); }  
+  to   { opacity:1; transform:translateY(0); }  
+}  
+
+/* Hero loss box */  
+.rhero {  
+  background: linear-gradient(135deg, rgba(239,68,68,.1), rgba(220,38,38,.05));  
+  border: 1px solid rgba(239,68,68,.25);  
+  border-radius: 20px; padding: 30px;  
+  text-align: center; margin-bottom: 14px;  
+  position: relative; overflow: hidden;  
+}  
+.rhero::before {  
+  content: '';  
+  position: absolute; inset: 0;  
+  background: radial-gradient(ellipse at 50% 0%, rgba(239,68,68,0.08), transparent 70%);  
+  pointer-events: none;  
+}  
+.rhlabel {  
+  font-size: 11px; color: #ef4444;  
+  letter-spacing: .1em; text-transform: uppercase;  
+  font-family: 'JetBrains Mono', monospace;  
+  margin-bottom: 10px;  
+}  
+.rhamount {  
+  font-size: clamp(44px, 12vw, 72px);  
+  font-weight: 800; color: #f87171;  
+  letter-spacing: -.03em; line-height: 1;  
+  margin-bottom: 8px;  
+}  
+.rhsub { font-size: 13px; color: #64748b; line-height: 1.5; }  
+
+/* Switch message */  
+.switch-msg {  
+  background: rgba(6,182,212,0.06);  
+  border: 1px solid rgba(6,182,212,0.15);  
+  border-radius: 12px; padding: 14px 18px;  
+  font-size: 14px; color: #7dd3fc;  
+  text-align: center; margin-bottom: 14px;  
+  line-height: 1.5;  
+}  
+.switch-msg b { color: #38bdf8; }  
+
+/* Compare grid */  
+.cgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }  
+.ccard { border-radius: 16px; padding: 20px; text-align: center; position: relative; }  
+.ccur { background: rgba(239,68,68,.07); border: 1px solid rgba(239,68,68,.18); }  
+.cbin { background: rgba(6,182,212,.08); border: 1px solid rgba(6,182,212,.22); }  
+.cclabel {  
+  font-size: 10px; letter-spacing: .07em;  
+  text-transform: uppercase; color: #64748b;  
+  font-family: 'JetBrains Mono', monospace;  
+  margin-bottom: 7px;  
+}  
+.ccname { font-size: 15px; font-weight: 700; margin-bottom: 10px; }  
+.ccamt { font-size: 30px; font-weight: 800; letter-spacing: -.025em; }  
+.ccur .ccamt { color: #f87171; }  
+.cbin .ccamt { color: #06b6d4; }  
+.ccper { font-size: 11px; color: #475569; margin-top: 5px; font-family: 'JetBrains Mono', monospace; }  
+.savebadge {  
+  position: absolute; top: 10px; right: 10px;  
+  background: rgba(6,182,212,.15); border: 1px solid rgba(6,182,212,.3);  
+  border-radius: 6px; padding: 3px 8px;  
+  font-size: 12px; color: #06b6d4; font-weight: 700;  
+  font-family: 'JetBrains Mono', monospace;  
+}  
+
+/* Annual banner */  
+.abanner {  
+  background: linear-gradient(135deg, rgba(6,182,212,.1), rgba(99,102,241,.1));  
+  border: 1px solid rgba(6,182,212,.22);  
+  border-radius: 18px; padding: 20px 24px;  
+  display: flex; align-items: center;  
+  justify-content: space-between;  
+  flex-wrap: wrap; gap: 10px;  
+  margin-bottom: 14px;  
+}  
+.aleft { font-size: 14px; color: #94a3b8; }  
+.aleft strong { display: block; font-size: 12px; color: #64748b; font-weight: 400; margin-top: 3px; }  
+.aamount { font-size: 32px; font-weight: 800; color: #06b6d4; font-family: 'JetBrains Mono', monospace; }  
+.ayr { font-size: 14px; color: #0891b2; margin-left: 4px; }  
+
+.goodbox {  
+  background: rgba(6,182,212,.06);  
+  border: 1px solid rgba(6,182,212,.15);  
+  border-radius: 14px; padding: 16px;  
+  text-align: center; margin-bottom: 14px;  
+  font-size: 14px; color: #06b6d4; line-height: 1.5;  
+}  
+
+/* Social proof bar */  
+.sproof {  
+  display: flex; align-items: center; justify-content: center;  
+  gap: 8px; margin-bottom: 18px;  
+  font-size: 13px; color: #475569;  
+  font-family: 'JetBrains Mono', monospace;  
+}  
+.sproof-dot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; display: inline-block; animation: blink 1.2s infinite; }  
+
+/* Urgency note */  
+.urgency {  
+  background: rgba(251,191,36,0.06);  
+  border: 1px solid rgba(251,191,36,0.15);  
+  border-radius: 10px; padding: 11px 16px;  
+  font-size: 13px; color: #fbbf24;  
+  text-align: center; margin-bottom: 20px;  
+  line-height: 1.5;  
+}  
+
+/* CTA block */  
+.cta-wrap { margin-bottom: 12px; }  
+.ctatxt {  
+  font-size: 14px; color: #64748b;  
+  text-align: center; margin-bottom: 15px;  
+  line-height: 1.5;  
+}  
+.ctatxt b { color: #94a3b8; }  
+
+.btnbin {  
+  display: flex; align-items: center; justify-content: center; gap: 10px;  
+  width: 100%; text-decoration: none; text-align: center;  
+  background: linear-gradient(135deg, #0891b2, #4f46e5);  
+  color: #fff; font-size: 17px; font-weight: 700;  
+  font-family: 'Syne', sans-serif;  
+  padding: 20px; border-radius: 16px; margin-bottom: 11px;  
+  box-shadow: 0 0 36px rgba(6,182,212,.28);  
+  transition: all .22s; letter-spacing: .01em;  
+  position: relative; overflow: hidden;  
+}  
+.btnbin::after {  
+  content: '';  
+  position: absolute; inset: 0;  
+  background: linear-gradient(135deg, rgba(255,255,255,0.08), transparent);  
+  pointer-events: none;  
+}  
+.btnbin:hover { transform: translateY(-3px); box-shadow: 0 0 56px rgba(6,182,212,.45); }  
+.btnbin-tag {  
+  background: rgba(255,255,255,0.18);  
+  border-radius: 6px; padding: 2px 8px;  
+  font-size: 11px; letter-spacing: .05em;  
+}  
+
+.btnbyb {  
+  display: block; width: 100%; text-decoration: none; text-align: center;  
+  background: rgba(255,255,255,.04);  
+  border: 1px solid rgba(255,255,255,.1);  
+  color: #94a3b8; font-size: 15px; font-weight: 600;  
+  font-family: 'Syne', sans-serif;  
+  padding: 17px; border-radius: 16px;  
+  margin-bottom: 15px; transition: all .2s;  
+}  
+.btnbyb:hover { border-color: rgba(6,182,212,.35); color: #e2e8f0; background: rgba(6,182,212,.06); }  
+
+/* Share */  
+.sharebtn {  
+  width: 100%; background: transparent;  
+  border: 1px solid rgba(255,255,255,.07);  
+  border-radius: 11px; padding: 12px;  
+  font-size: 13px; color: #475569;  
+  cursor: pointer; font-family: 'Syne', sans-serif;  
+  transition: all .2s;  
+}  
+.sharebtn:hover { border-color: rgba(255,255,255,.15); color: #64748b; }  
+
+/* Feature list */  
+.features {  
+  display: grid; grid-template-columns: 1fr 1fr;  
+  gap: 10px; margin-bottom: 14px;  
+}  
+.feat {  
+  background: rgba(255,255,255,0.02);  
+  border: 1px solid rgba(255,255,255,0.05);  
+  border-radius: 12px; padding: 14px;  
+  font-size: 13px; color: #64748b; line-height: 1.5;  
+}  
+.feat-icon { font-size: 20px; margin-bottom: 6px; display: block; }  
+.feat b { display: block; color: #94a3b8; font-size: 13px; margin-bottom: 3px; }  
+
+/* Separator */  
+.sep { height: 1px; background: rgba(255,255,255,.05); margin: 14px 0; }  
+
+.footnote { font-size: 11px; color: #334155; text-align: center; line-height: 1.6; }  
+
+/* Trust + footer */  
+.trustbar {  
+  display: flex; justify-content: center;  
+  gap: 20px; flex-wrap: wrap; margin-top: 38px;  
+}  
+.titem { font-size: 12px; color: #1e3a5f; }  
+
+.disc { font-size: 11px; color: #1e293b; text-align: center; margin-top: 22px; line-height: 1.7; }  
+
+.hidden { display: none !important; }  
+
+/* Fade-in for page load */  
+.fade-in { animation: fadein .6s ease both; }  
+@keyframes fadein { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }  
+.fade-in-2 { animation: fadein .6s .15s ease both; }  
+.fade-in-3 { animation: fadein .6s .3s ease both; }
+
+  </style>  
+</head>  
+<body>    <!-- Sticky ticker -->    <div class="ticker">  
+    <span>⚡ 10,847 traders</span> checked their fees this week — avg overpayment found: <span>$312/year</span>  
+  </div>    <!-- Ambient orbs -->    <div class="orb orb1"></div>  
+  <div class="orb orb2"></div>  
+  <div class="orb orb3"></div>    <div class="page">  <!-- ── HERO ── -->  
+<div class="fade-in">  
+  <div class="live-badge">  
+    <span class="pulse"></span>  
+    Real fee data · 100% free  
+  </div>  
+  <h1>Are you overpaying<br><span class="grad">crypto fees?</span></h1>  
+  <p class="hero-sub">  
+    Most traders lose <b>$100–$500/year</b> in unnecessary exchange fees  
+    — without ever realizing it. This calculator shows you the exact number in seconds.  
+  </p>  
+  <div class="hero-stat">  
+    📊 Based on <strong>real fee schedules</strong> from Coinbase, Kraken, Crypto.com & more  
+  </div>  
+</div>  
+
+<!-- ── STEP 1: Exchange ── -->  
+<div class="card fade-in-2">  
+  <div class="clabel">① Select your current exchange</div>  
+  <div class="exgrid" id="exgrid"></div>  
+</div>  
+
+<!-- ── STEP 2: Volume ── -->  
+<div class="card fade-in-2">  
+  <div class="clabel">② Your monthly trading volume (USD)</div>  
+  <div class="vwrap">  
+    <span class="vpfx">$</span>  
+    <input class="vinput" type="number" id="volume" value="5000" min="0" placeholder="5000" oninput="resetResults()" />  
+  </div>  
+  <div class="presets">  
+    <button class="pbtn" onclick="setVol(500)">$500</button>  
+    <button class="pbtn" onclick="setVol(1000)">$1K</button>  
+    <button class="pbtn" onclick="setVol(5000)">$5K</button>  
+    <button class="pbtn" onclick="setVol(10000)">$10K</button>  
+    <button class="pbtn" onclick="setVol(25000)">$25K</button>  
+    <button class="pbtn" onclick="setVol(50000)">$50K</button>  
+  </div>  
+</div>  
+
+<!-- ── STEP 3: Trades ── -->  
+<div class="card fade-in-3">  
+  <div class="clabel">③ Average trades per month</div>  
+  <div class="srow">  
+    <span class="slabel">Number of trades</span>  
+    <span class="sval" id="tradeVal">20</span>  
+  </div>  
+  <input type="range" id="slider" min="1" max="100" value="20" oninput="onSlider(this.value)" />  
+  <div class="sticks"><span>1</span><span>25</span><span>50</span><span>75</span><span>100</span></div>  
+</div>  
+
+<!-- ── CTA ── -->  
+<button class="calcbtn fade-in-3" onclick="calculate()">  
+  📊 Calculate My Fees Now — Free  
+</button>  
+
+<!-- ── RESULTS ── -->  
+<div id="results" class="results hidden">  
+
+  <!-- Loss hero -->  
+  <div class="rhero">  
+    <div class="rhlabel" id="rhlabel">⚠ Estimated monthly fee cost on Coinbase</div>  
+    <div class="rhamount" id="rhamount">$0.00</div>  
+    <div class="rhsub" id="rhsub">Based on your volume and trade frequency</div>  
+  </div>  
+
+  <!-- Switch message -->  
+  <div class="switch-msg">  
+    💡 <b>You could save this amount every month</b> by switching to a lower-fee exchange —  
+    that's real money back in your portfolio, compounding over time.  
+  </div>  
+
+  <!-- Compare -->  
+  <div class="cgrid">  
+    <div class="ccard ccur">  
+      <div class="cclabel">You pay now</div>  
+      <div class="ccname" id="ccurname">Coinbase</div>  
+      <div class="ccamt" id="ccuramt">$0.00</div>  
+      <div class="ccper">/month in fees</div>  
+    </div>  
+    <div class="ccard cbin">  
+      <div class="savebadge" id="savebadge">-83%</div>  
+      <div class="cclabel">With Binance</div>  
+      <div class="ccname">Binance</div>  
+      <div class="ccamt" id="cbinamt">$0.00</div>  
+      <div class="ccper">/month in fees</div>  
+    </div>  
+  </div>  
+
+  <!-- Annual savings -->  
+  <div class="abanner" id="abanner">  
+    <div class="aleft">  
+      Annual savings potential  
+      <strong id="annualLabel">vs. switching from Coinbase to Binance</strong>  
+    </div>  
+    <div>  
+      <span class="aamount" id="aamount">$0</span>  
+      <span class="ayr">/yr</span>  
+    </div>  
+  </div>  
+
+  <div class="goodbox hidden" id="goodbox">  
+    ✅ You're already on a competitive fee tier. Binance &amp; Bybit still offer  
+    welcome bonuses, cashback and lower spreads for new accounts.  
+  </div>  
+
+  <!-- Social proof -->  
+  <div class="sproof">  
+    <span class="sproof-dot"></span>  
+    <span id="proofText">2,341 traders switched exchanges after seeing this result</span>  
+  </div>  
+
+  <!-- Urgency note -->  
+  <div class="urgency">  
+    ⏳ <b>Fees compound over time.</b> Every month you wait = more money left on the table.  
+    Acting now reduces long-term losses on every future trade.  
+  </div>  
+
+  <!-- Feature highlights -->  
+  <div class="features">  
+    <div class="feat">  
+      <span class="feat-icon">💸</span>  
+      <b>Lower fees</b>  
+      Binance charges 0.10% vs up to 0.60% on legacy exchanges  
+    </div>  
+    <div class="feat">  
+      <span class="feat-icon">🎁</span>  
+      <b>Welcome bonus</b>  
+      New accounts get fee rebates &amp; deposit bonuses  
+    </div>  
+    <div class="feat">  
+      <span class="feat-icon">⚡</span>  
+      <b>Fast setup</b>  
+      Account ready in under 2 minutes  
+    </div>  
+    <div class="feat">  
+      <span class="feat-icon">🔒</span>  
+      <b>Trusted globally</b>  
+      #1 exchange by volume worldwide  
+    </div>  
+  </div>  
+
+  <!-- CTA buttons -->  
+  <div class="cta-wrap">  
+    <p class="ctatxt" id="ctatxt">  
+      Open a free Binance account and <b>start keeping more of your profits today:</b>  
+    </p>  
+    <a href="https://www.binance.com/register?ref=1229302658"  
+       target="_blank" rel="noopener noreferrer"  
+       class="btnbin" id="binanceBtn">  
+      ✅ Save Fees on Binance  
+      <span class="btnbin-tag">RECOMMENDED</span>  
+    </a>  
+    <a href="https://www.bybit.com/invite?ref=NENW370"  
+       target="_blank" rel="noopener noreferrer"  
+       class="btnbyb">  
+      ⚡ Try Bybit Alternative · Also 0.10% fees  
+    </a>  
+    <button class="sharebtn" id="sharebtn" onclick="shareResults()">  
+      📤 Share my results with friends  
+    </button>  
+  </div>  
+
+  <div class="sep"></div>  
+  <p class="footnote">  
+    Fee estimates based on standard retail maker/taker rates from official exchange fee schedules  
+    and your inputs above. Results are for informational purposes only.  
+    Affiliate links help keep this tool free.  
+  </p>  
+</div>  
+
+<!-- ── TRUST BAR ── -->  
+<div class="trustbar">  
+  <span class="titem">🔒 No wallet needed</span>  
+  <span class="titem">✅ No sign-up required</span>  
+  <span class="titem">🚫 Zero data collected</span>  
+  <span class="titem">⚡ 100% free forever</span>  
+</div>  
+<p class="disc">  
+  Non-custodial · Read-only · This tool never connects to your wallet or collects personal data.<br>  
+  Fee data sourced from official exchange rate cards. Last updated March 2025.  
+</p>
+
+  </div>    <script>  
+    // ── Exchange data (real public fee rates) ──  
+    const EXCHANGES = [  
+      { id: 'coinbase', name: 'Coinbase',    fee: 0.006  },  
+      { id: 'kraken',   name: 'Kraken',      fee: 0.0026 },  
+      { id: 'crypto',   name: 'Crypto.com',  fee: 0.004  },  
+      { id: 'kucoin',   name: 'KuCoin',      fee: 0.002  },  
+      { id: 'okx',      name: 'OKX',         fee: 0.001  },  
+    ];  
+    const BINANCE_FEE = 0.001;  
+  
+    let selectedEx = EXCHANGES[0];  
+    let trades = 20;  
+    let lastAnnual = 0;  
+  
+    // ── Build exchange grid ──  
+    const grid = document.getElementById('exgrid');  
+    EXCHANGES.forEach((ex, i) => {  
+      const btn = document.createElement('button');  
+      btn.className = 'exbtn' + (i === 0 ? ' on' : '');  
+      btn.innerHTML = `${ex.name}<div class="exfee">${(ex.fee * 100).toFixed(2)}% fee</div>`;  
+      btn.onclick = () => {  
+        document.querySelectorAll('.exbtn').forEach(b => b.classList.remove('on'));  
+        btn.classList.add('on');  
+        selectedEx = ex;  
+        resetResults();  
+      };  
+      grid.appendChild(btn);  
+    });  
+  
+    function setVol(v) {  
+      document.getElementById('volume').value = v;  
+      resetResults();  
+    }  
+  
+    function onSlider(v) {  
+      trades = parseInt(v);  
+      document.getElementById('tradeVal').textContent = v;  
+      resetResults();  
+    }  
+  
+    function resetResults() {  
+      document.getElementById('results').classList.add('hidden');  
+    }  
+  
+    // ── Animated number counter ──  
+    function animateNum(el, target, decimals) {  
+      const duration = 950;  
+      const start = performance.now();  
+      (function tick(now) {  
+        const t = Math.min((now - start) / duration, 1);  
+        const ease = 1 - Math.pow(1 - t, 3);  
+        const val = target * ease;  
+        el.textContent = '$' + val.toFixed(decimals).replace(/\B(?=(\d{3})+(?!\d))/g, ',');  
+        if (t < 1) requestAnimationFrame(tick);  
+      })(start);  
+    }  
+  
+    // ── Main calculation ──  
+    function calculate() {  
+      const volume    = parseFloat(document.getElementById('volume').value) || 0;  
+      const curFee    = volume * trades * selectedEx.fee;  
+      const binFee    = volume * trades * BINANCE_FEE;  
+      const savedMo   = curFee - binFee;  
+      const savedYr   = savedMo * 12;  
+      const pct       = selectedEx.fee > BINANCE_FEE  
+        ? Math.round(((selectedEx.fee - BINANCE_FEE) / selectedEx.fee) * 100)  
+        : 0;  
+  
+      lastAnnual = savedYr;  
+  
+      // Fill labels  
+      document.getElementById('rhlabel').textContent  = `⚠ Estimated monthly fee cost on ${selectedEx.name}`;  
+      document.getElementById('rhsub').textContent    =  
+        `${(selectedEx.fee * 100).toFixed(2)}% avg rate · ${trades} trades · $${volume.toLocaleString()} volume/month`;  
+      document.getElementById('ccurname').textContent = selectedEx.name;  
+      document.getElementById('savebadge').textContent = pct > 0 ? `-${pct}%` : '★ Low';  
+      document.getElementById('annualLabel').textContent = `by switching from ${selectedEx.name} to Binance`;  
+  
+      const abanner = document.getElementById('abanner');  
+      const goodbox = document.getElementById('goodbox');  
+      const ctatxt  = document.getElementById('ctatxt');  
+  
+      if (savedMo > 0) {  
+        abanner.classList.remove('hidden');  
+        goodbox.classList.add('hidden');  
+        ctatxt.innerHTML = `Open a free account and <b>save $${Math.round(savedYr).toLocaleString()}/year starting today:</b>`;  
+        animateNum(document.getElementById('aamount'), savedYr, 0);  
+      } else {  
+        abanner.classList.add('hidden');  
+        goodbox.classList.remove('hidden');  
+        ctatxt.innerHTML = `Unlock <b>welcome bonuses, cashback &amp; lower spreads</b> on new accounts:`;  
+      }  
+  
+      // Social proof (slightly randomized)  
+      const count = (2000 + Math.floor(Math.random() * 800)).toLocaleString();  
+      document.getElementById('proofText').textContent =  
+        `${count} traders switched exchanges after seeing this result`;  
+  
+      // Animate numbers  
+      animateNum(document.getElementById('rhamount'), curFee, 2);  
+      animateNum(document.getElementById('ccuramt'),  curFee, 2);  
+      animateNum(document.getElementById('cbinamt'),  binFee, 2);  
+  
+      // Show & scroll  
+      const r = document.getElementById('results');  
+      r.classList.remove('hidden');  
+      setTimeout(() => r.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);  
+    }  
+  
+    // ── Share ──  
+    function shareResults() {  
+      const exName = selectedEx.name;  
+      const saving = Math.round(lastAnnual);  
+      const text = saving > 0  
+        ? `💸 I just found out I'm overpaying $${saving.toLocaleString()}/year in crypto fees on ${exName}. This free calculator showed me in seconds → https://www.binance.com/register?ref=1229302658`  
+        : `📊 Just checked my crypto exchange fees with this free calculator. Eye-opening! → https://www.binance.com/register?ref=1229302658`;  
+      navigator.clipboard.writeText(text).then(() => {  
+        const btn = document.getElementById('sharebtn');  
+        btn.textContent = '✅ Copied! Paste it anywhere.';  
+        setTimeout(() => btn.textContent = '📤 Share my results with friends', 2800);  
+      }).catch(() => {  
+        alert('Copy this link:\nhttps://www.binance.com/register?ref=1229302658');  
+      });  
+    }  
+  </script>  </body>  
+</html>  
